@@ -1,0 +1,1050 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Arena de Cartas • Nicolas de Paula</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+
+        /* =====================================================
+           CONFIGURAÇÕES GERAIS
+        ===================================================== */
+
+        :root {
+            --bg-deep: #0a0a12;
+            --bg-panel: rgba(22, 33, 62, 0.7);
+
+            --accent-ally: #00f5d4;
+            --accent-enemy: #ff2e63;
+            --accent-board: #7b2cbf;
+
+            --card-bg: #1a1a2e;
+            --text: #e0e0e0;
+
+            --glow: 0 0 15px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+
+            background:
+                radial-gradient(
+                    ellipse at 20% 20%,
+                    #1a1a2e 0%,
+                    transparent 50%
+                ),
+                radial-gradient(
+                    ellipse at 80% 80%,
+                    #16213e 0%,
+                    transparent 50%
+                ),
+                var(--bg-deep);
+
+            color: var(--text);
+
+            font-family: 'Inter', sans-serif;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+
+            padding: 20px;
+
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+
+            letter-spacing: 3px;
+
+            margin-bottom: 24px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    var(--accent-ally),
+                    #ffffff,
+                    var(--accent-enemy)
+                );
+
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+
+            text-shadow:
+                0 0 30px rgba(0, 245, 212, 0.3);
+        }
+
+
+        /* =====================================================
+           ARENA
+           PASSO 2 — CSS GRID COM 3 COLUNAS
+        ===================================================== */
+
+        .arena {
+
+            display: grid;
+
+            /*
+                3 colunas:
+
+                Esquerda = mão do jogador
+                Centro   = tabuleiro
+                Direita  = mão do inimigo
+            */
+
+            grid-template-columns:
+                minmax(120px, 160px)
+                minmax(280px, 480px)
+                minmax(120px, 160px);
+
+            gap: clamp(16px, 3vw, 40px);
+
+            width: 100%;
+            max-width: 1100px;
+
+            background: var(--bg-panel);
+
+            backdrop-filter: blur(16px);
+
+            border:
+                1px solid rgba(255, 255, 255, 0.08);
+
+            border-radius: 24px;
+
+            padding: clamp(16px, 3vw, 32px);
+
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+
+        /* =====================================================
+           MÃOS
+        ===================================================== */
+
+        .mao {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 12px;
+        }
+
+        .mao-titulo {
+
+            font-family: 'Orbitron', sans-serif;
+
+            font-size: 0.75rem;
+
+            letter-spacing: 2px;
+
+            text-align: center;
+
+            opacity: 0.7;
+
+            margin-bottom: 4px;
+        }
+
+        .mao-aliado .mao-titulo {
+            color: var(--accent-ally);
+        }
+
+        .mao-inimigo .mao-titulo {
+            color: var(--accent-enemy);
+        }
+
+
+        /*
+            Área onde o JavaScript vai colocar
+            as cartas criadas pelo JSON.
+        */
+
+        .cartas {
+
+            display: grid;
+
+            /*
+                5 linhas e 1 coluna
+                conforme pedido na aula.
+            */
+
+            grid-template-rows: repeat(5, 1fr);
+
+            grid-template-columns: 1fr;
+
+            gap: 10px;
+
+            flex: 1;
+        }
+
+
+        /* =====================================================
+           CARTAS
+           PASSO 2.1 — IMAGENS + HOVER
+        ===================================================== */
+
+        .carta {
+
+            position: relative;
+
+            height: 72px;
+
+            /*
+                Imagem padrão da carta.
+                O JavaScript substitui essa imagem
+                pela imagem específica de cada carta.
+            */
+
+            background-image:
+                url('https://placebear.com/150/200');
+
+            background-size: cover;
+
+            background-position: center;
+
+            border:
+                2px solid #4CAF50;
+
+            border-radius: 10px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-weight: 600;
+
+            font-size: 0.85rem;
+
+            /*
+                Esconde o texto provisório.
+            */
+
+            color: transparent;
+
+            cursor: pointer;
+
+            transition:
+                transform 0.2s,
+                border-color 0.2s,
+                box-shadow 0.2s;
+
+            user-select: none;
+
+            overflow: hidden;
+        }
+
+
+        /*
+            Brilho sobre a imagem.
+        */
+
+        .carta::before {
+
+            content: '';
+
+            position: absolute;
+
+            inset: 0;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(255, 255, 255, 0.08),
+                    transparent 60%
+                );
+
+            pointer-events: none;
+        }
+
+
+        /*
+            PASSO 2.1
+            Efeito quando o mouse passa pela carta.
+        */
+
+        .carta:hover {
+
+            transform: scale(1.1);
+
+            border-color: yellow;
+
+            box-shadow:
+                0 0 20px rgba(255, 255, 0, 0.4);
+        }
+
+
+        /*
+            Cartas do inimigo.
+            A classe "inimigo" é adicionada
+            pelo JavaScript.
+        */
+
+        .carta.inimigo {
+
+            background-image:
+                url('https://placebear.com/150/201');
+
+            border-color:
+                var(--accent-enemy);
+        }
+
+        .carta.inimigo:hover {
+
+            border-color: yellow;
+        }
+
+
+        /* =====================================================
+           TABULEIRO
+           PASSO 4 — MATRIZ 3x3
+        ===================================================== */
+
+        .tabuleiro-wrapper {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 12px;
+        }
+
+        .tabuleiro-titulo {
+
+            font-family: 'Orbitron', sans-serif;
+
+            font-size: 0.8rem;
+
+            letter-spacing: 3px;
+
+            text-align: center;
+
+            color: var(--accent-board);
+
+            opacity: 0.85;
+        }
+
+
+        /*
+            O tabuleiro possui:
+
+            3 colunas
+            3 linhas
+
+            TOTAL = 9 espaços
+        */
+
+        .tabuleiro {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            grid-template-rows:
+                repeat(3, 1fr);
+
+            gap: 12px;
+
+            aspect-ratio: 1;
+
+            background:
+                rgba(13, 27, 42, 0.6);
+
+            border:
+                2px solid rgba(123, 44, 191, 0.5);
+
+            border-radius: 16px;
+
+            padding: 14px;
+
+            box-shadow:
+                inset 0 0 30px
+                rgba(123, 44, 191, 0.15);
+        }
+
+
+        /*
+            Cada espaço individual da mesa.
+        */
+
+        .slot {
+
+            background:
+                rgba(27, 38, 59, 0.7);
+
+            border:
+                1px dashed
+                rgba(65, 90, 119, 0.6);
+
+            border-radius: 10px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 0.75rem;
+
+            color:
+                rgba(255, 255, 255, 0.25);
+
+            transition:
+                all 0.2s ease;
+
+            cursor: pointer;
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+
+        /*
+            Hover dos espaços do tabuleiro.
+        */
+
+        .slot:hover {
+
+            background:
+                rgba(0, 245, 212, 0.12);
+
+            border-color:
+                var(--accent-ally);
+
+            border-style: solid;
+
+            color:
+                var(--accent-ally);
+
+            box-shadow:
+                0 0 20px
+                rgba(0, 245, 212, 0.2);
+        }
+
+
+        /*
+            Espaço ocupado.
+        */
+
+        .slot.ocupado {
+
+            border-style: solid;
+
+            border-color:
+                var(--accent-ally);
+
+            background:
+                linear-gradient(
+                    145deg,
+                    #0f3460,
+                    #16213e
+                );
+
+            color: white;
+
+            font-weight: 600;
+
+            cursor: default;
+        }
+
+        .slot.ocupado:hover {
+
+            box-shadow: none;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    #0f3460,
+                    #16213e
+                );
+        }
+
+
+        /* =====================================================
+           STATUS
+        ===================================================== */
+
+        .status {
+
+            margin-top: 20px;
+
+            font-size: 0.9rem;
+
+            opacity: 0.7;
+
+            text-align: center;
+
+            min-height: 24px;
+        }
+
+
+        /* =====================================================
+           RESPONSIVIDADE
+        ===================================================== */
+
+        @media (max-width: 700px) {
+
+            .arena {
+
+                grid-template-columns: 1fr;
+
+                grid-template-rows:
+                    auto
+                    auto
+                    auto;
+
+                max-width: 420px;
+            }
+
+            .mao {
+
+                flex-direction: row;
+
+                overflow-x: auto;
+
+                padding-bottom: 8px;
+            }
+
+            .cartas {
+
+                display: flex;
+
+                flex-direction: row;
+
+                gap: 8px;
+            }
+
+            .carta {
+
+                min-width: 90px;
+
+                height: 64px;
+            }
+
+            .tabuleiro {
+
+                max-width: 320px;
+
+                margin: 0 auto;
+            }
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+    <h1>ARENA DE CARTAS</h1>
+
+
+    <!-- =====================================================
+         ARENA PRINCIPAL
+    ===================================================== -->
+
+    <div class="arena">
+
+
+        <!-- =================================================
+             MÃO DO JOGADOR
+             As cartas serão criadas pelo JavaScript.
+        ================================================== -->
+
+        <div class="mao mao-aliado">
+
+            <div class="mao-titulo">
+                VOCÊ
+            </div>
+
+            <div
+                class="cartas"
+                id="mao-aliado"
+            >
+                <!--
+                    O JavaScript coloca as 5 cartas aqui.
+                -->
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             TABULEIRO CENTRAL
+             9 espaços = matriz 3x3
+        ================================================== -->
+
+        <div class="tabuleiro-wrapper">
+
+            <div class="tabuleiro-titulo">
+                TABULEIRO
+            </div>
+
+            <div
+                class="tabuleiro"
+                id="tabuleiro"
+            >
+
+                <div
+                    class="slot"
+                    data-pos="0"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="1"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="2"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="3"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="4"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="5"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="6"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="7"
+                ></div>
+
+                <div
+                    class="slot"
+                    data-pos="8"
+                ></div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             MÃO DO INIMIGO
+             As cartas também serão criadas pelo JSON.
+        ================================================== -->
+
+        <div class="mao mao-inimigo">
+
+            <div class="mao-titulo">
+                INIMIGO
+            </div>
+
+            <div
+                class="cartas"
+                id="mao-inimigo"
+            >
+                <!--
+                    O JavaScript coloca as 5 cartas inimigas aqui.
+                -->
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="status"
+        id="status"
+    >
+        Clique em uma carta para ver seus dados
+        (Banco de Dados JSON)
+    </div>
+
+
+    <!-- =====================================================
+         CÉREBRO DO JOGO — JAVASCRIPT
+    ===================================================== -->
+
+    <script>
+
+
+        /* =================================================
+           PASSO 2.3
+           BANCO DE DADOS DAS CARTAS ALIADAS
+
+           Cada objeto possui:
+
+           id
+           nome
+           força
+           imagem
+        ================================================== */
+
+        const bancoDeCartasAliadas = [
+
+            {
+                id: 1,
+                nome: "Urso Alpha",
+                forca: 8,
+                img: "https://placebear.com/200/300"
+            },
+
+            {
+                id: 2,
+                nome: "Urso Beta",
+                forca: 9,
+                img: "https://placebear.com/200/301"
+            },
+
+            {
+                id: 3,
+                nome: "Urso Charlie",
+                forca: 5,
+                img: "https://placebear.com/200/302"
+            },
+
+            {
+                id: 4,
+                nome: "Urso Delta",
+                forca: 6,
+                img: "https://placebear.com/200/303"
+            },
+
+            {
+                id: 5,
+                nome: "Urso Echo",
+                forca: 7,
+                img: "https://placebear.com/200/304"
+            }
+
+        ];
+
+
+        /* =================================================
+           MISSÃO BOSS
+           BANCO DE DADOS DAS CARTAS INIMIGAS
+
+           5 animais diferentes
+           URLs 305, 306, 307, 308 e 309
+        ================================================== */
+
+        const bancoDeCartasInimigas = [
+
+            {
+                id: 6,
+                nome: "Lobo Negro",
+                forca: 7,
+                img: "https://placebear.com/200/305"
+            },
+
+            {
+                id: 7,
+                nome: "Águia Sombria",
+                forca: 8,
+                img: "https://placebear.com/200/306"
+            },
+
+            {
+                id: 8,
+                nome: "Serpente Venenosa",
+                forca: 6,
+                img: "https://placebear.com/200/307"
+            },
+
+            {
+                id: 9,
+                nome: "Pantera Noturna",
+                forca: 9,
+                img: "https://placebear.com/200/308"
+            },
+
+            {
+                id: 10,
+                nome: "Corvo Maldito",
+                forca: 5,
+                img: "https://placebear.com/200/309"
+            }
+
+        ];
+
+
+        /* =================================================
+           PASSO 2.2 + 2.3
+           RENDERIZAÇÃO DAS CARTAS ALIADAS
+        ================================================== */
+
+
+        /*
+            Encontramos a div onde as cartas aliadas
+            devem aparecer.
+        */
+
+        const maoAliado =
+            document.getElementById("mao-aliado");
+
+
+        /*
+            Percorremos cada carta do banco de dados.
+        */
+
+        bancoDeCartasAliadas.forEach(cartaDado => {
+
+
+            /*
+                Criamos uma nova div.
+            */
+
+            let cartaElemento =
+                document.createElement("div");
+
+
+            /*
+                Adicionamos a classe "carta".
+            */
+
+            cartaElemento.classList.add("carta");
+
+
+            /*
+                Colocamos a imagem da carta.
+            */
+
+            cartaElemento.style.backgroundImage =
+                `url(${cartaDado.img})`;
+
+
+            /* =============================================
+               PASSO 2.2
+               LISTENER DE CLIQUE
+            ============================================= */
+
+            cartaElemento.addEventListener("click", () => {
+
+
+                /*
+                    Atualiza o texto inferior.
+                */
+
+                document.getElementById("status").textContent =
+                    "Carta: " +
+                    cartaDado.nome +
+                    " | Força: " +
+                    cartaDado.forca;
+
+
+                /*
+                    Também mostra o alerta pedido na aula.
+                */
+
+                alert(
+                    "Você clicou na carta: " +
+                    cartaDado.nome +
+                    " com força " +
+                    cartaDado.forca
+                );
+
+            });
+
+
+            /*
+                Coloca a carta dentro da mão do jogador.
+            */
+
+            maoAliado.appendChild(cartaElemento);
+
+        });
+
+
+        /* =================================================
+           MISSÃO BOSS
+           RENDERIZAÇÃO DAS CARTAS INIMIGAS
+        ================================================== */
+
+
+        /*
+            Encontramos a mão inimiga.
+        */
+
+        const maoInimigo =
+            document.getElementById("mao-inimigo");
+
+
+        /*
+            Percorremos o banco de dados inimigo.
+        */
+
+        bancoDeCartasInimigas.forEach(cartaDado => {
+
+
+            /*
+                Criamos a div da carta.
+            */
+
+            let cartaElemento =
+                document.createElement("div");
+
+
+            /*
+                Classe principal.
+            */
+
+            cartaElemento.classList.add("carta");
+
+
+            /*
+                IMPORTANTE:
+                adicionamos a classe inimigo.
+
+                Isso faz a carta receber:
+                - borda vermelha
+                - estilo do inimigo
+            */
+
+            cartaElemento.classList.add("inimigo");
+
+
+            /*
+                Colocamos a imagem específica
+                da carta inimiga.
+            */
+
+            cartaElemento.style.backgroundImage =
+                `url(${cartaDado.img})`;
+
+
+            /* =============================================
+               LISTENER DE CLIQUE DO INIMIGO
+            ============================================= */
+
+            cartaElemento.addEventListener("click", () => {
+
+
+                /*
+                    Atualiza o status.
+                */
+
+                document.getElementById("status").textContent =
+                    "Carta inimiga: " +
+                    cartaDado.nome +
+                    " | Força: " +
+                    cartaDado.forca;
+
+
+                /*
+                    Alerta solicitado pela aula.
+                */
+
+                alert(
+                    "Você clicou na carta inimiga: " +
+                    cartaDado.nome +
+                    " com força " +
+                    cartaDado.forca
+                );
+
+            });
+
+
+            /*
+                Coloca a carta na mão inimiga.
+            */
+
+            maoInimigo.appendChild(cartaElemento);
+
+        });
+
+
+        /* =================================================
+           INTERAÇÃO COM OS 9 ESPAÇOS DO TABULEIRO
+        ================================================== */
+
+
+        /*
+            Selecionamos todos os slots.
+        */
+
+        const todosOsSlots =
+            document.querySelectorAll(".slot");
+
+
+        /*
+            Colocamos um listener em cada espaço.
+        */
+
+        todosOsSlots.forEach(slot => {
+
+
+            slot.addEventListener("click", () => {
+
+
+                /*
+                    Impede clicar novamente
+                    em um espaço já ocupado.
+                */
+
+                if (slot.classList.contains("ocupado")) {
+                    return;
+                }
+
+
+                /*
+                    Marca o espaço como ocupado.
+                */
+
+                slot.classList.add("ocupado");
+
+
+                /*
+                    Mostra qual posição foi escolhida.
+                */
+
+                slot.textContent =
+                    "Selecionado";
+
+
+                /*
+                    Atualiza o status.
+                */
+
+                document.getElementById("status").textContent =
+                    "Espaço " +
+                    (Number(slot.dataset.pos) + 1) +
+                    " selecionado no tabuleiro.";
+
+            });
+
+        });
+
+    </script>
+
+</body>
+</html>
+```
